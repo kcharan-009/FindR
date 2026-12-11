@@ -49,7 +49,7 @@ const COLUMNS = `
 
 /** Words only, joined with OR, so a long question still matches on its rare terms. */
 export function toTsQuery(question: string): string | null {
-  const words = [...new Set(question.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? [])].slice(0, 12);
+  const words = [...new Set(question.toLowerCase().match(/\p{N}+|[\p{L}\p{N}]{3,}/gu) ?? [])].slice(0, 12);
   return words.length > 0 ? words.join(' | ') : null;
 }
 
@@ -90,23 +90,26 @@ export async function retrieve(
   const pool = getPool();
   const limit = 20;
 
-  const byVector = await pool.query<Row>(
-    `${COLUMNS} ${FROM} order by c.embedding <=> $1::extensions.vector limit $4`,
-    [searchVector, userId, documentIds, limit, questionVector],
-  );
-  const tsQuery = toTsQuery(searchText);
-  const byText = tsQuery
-    ? await pool.query<Row>(
-        `${COLUMNS} ${FROM} and $1::extensions.vector is not null and c.tsv @@ to_tsquery('english', $6)
-         order by ts_rank_cd(c.tsv, to_tsquery('english', $6)) desc limit $4`,
-        [searchVector, userId, documentIds, limit, questionVector, tsQuery],
-      )
-    : { rows: [] as Row[] };
+  const vectorSearch = async (vector: string) =>
+    (await pool.query<Row>(`${COLUMNS} ${FROM} order by c.embedding <=> $1::extensions.vector limit $4`, [vector, userId, documentIds, limit, questionVector])).rows.map(toChunk);
+  const textSearch = async (text: string) => {
+    const tsQuery = toTsQuery(text);
+    if (!tsQuery) return [];
+    const result = await pool.query<Row>(
+      `${COLUMNS} ${FROM} and $1::extensions.vector is not null and c.tsv @@ to_tsquery('english', $6)
+       order by ts_rank_cd(c.tsv, to_tsquery('english', $6)) desc limit $4`,
+      [questionVector, userId, documentIds, limit, questionVector, tsQuery],
+    );
+    return result.rows.map(toChunk);
+  };
 
-  const vectorChunks = byVector.rows.map(toChunk);
-  const textChunks = byText.rows.map(toChunk);
+  // The new question is always searched on its own, so a standalone question is never pulled off
+  // course by the previous one. The combined text is searched as well, to rescue short follow-ups.
+  const lists = [await vectorSearch(questionVector), await textSearch(question)];
+  if (previousQuestion) lists.push(await vectorSearch(searchVector));
+
   return {
-    chunks: fuse([vectorChunks, textChunks], env.RETRIEVAL_TOP_K),
-    bestSimilarity: Math.max(0, ...vectorChunks.map((c) => c.similarity), ...textChunks.map((c) => c.similarity)),
+    chunks: fuse(lists, env.RETRIEVAL_TOP_K),
+    bestSimilarity: Math.max(0, ...lists.flat().map((c) => c.similarity)),
   };
 }
