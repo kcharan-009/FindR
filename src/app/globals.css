@@ -1,0 +1,28 @@
+@import 'tailwindcss';
+
+/* "The evidence desk": ink, paper and a highlighter. */
+@theme {
+  --color-ink: #0e1324;
+  --color-ink-soft: #1a2138;
+  --color-paper: #f6f1e7;
+  --color-paper-dim: #e8e0cf;
+  --color-highlight: #ffb627;
+  --color-teal: #1fa79a;
+  --color-coral: #ff6b5e;
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+}
+
+body {
+  @apply bg-ink font-sans text-paper antialiased;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
