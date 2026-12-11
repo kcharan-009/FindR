@@ -19,7 +19,7 @@ if (process.env.TRUST_PROXY) server.set('trust proxy', Number(process.env.TRUST_
 server.use('/api/v1', createApi());
 server.use((req, res) => handlePage(req, res));
 server.listen(port, () => {
-  console.log(`ViralLens running on http://localhost:${port}`);
+  console.log(`FINDR running on http://localhost:${port}`);
   void recover();
 });
 

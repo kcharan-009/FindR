@@ -1,4 +1,4 @@
-# ViralLens: Architecture and Implementation Plan
+# FINDR: Architecture and Implementation Plan
 
 Status: approved and in progress. Section 11 records what the assignment brief changed and wins over earlier sections.
 

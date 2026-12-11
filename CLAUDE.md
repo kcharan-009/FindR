@@ -1,4 +1,4 @@
-# ViralLens – Project Instructions
+# FINDR – Project Instructions
 
 ## 1. Project Objective
 Build a production-minded, multi-user AI document chat application using Retrieval-Augmented Generation (RAG).

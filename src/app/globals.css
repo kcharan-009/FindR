@@ -1,28 +1,141 @@
 @import 'tailwindcss';
 
-/* "The evidence desk": ink, paper and a highlighter. */
+/*
+  FINDR design tokens.
+  Midnight blue-black surfaces, cool silver text, one brass accent that works like a highlighter:
+  anything brass is something that was found. Light surfaces are cool "frost", never cream.
+*/
 @theme {
-  --color-ink: #0e1324;
-  --color-ink-soft: #1a2138;
-  --color-paper: #f6f1e7;
-  --color-paper-dim: #e8e0cf;
-  --color-highlight: #ffb627;
-  --color-teal: #1fa79a;
-  --color-coral: #ff6b5e;
-  --font-display: var(--font-fraunces), Georgia, serif;
-  --font-sans: var(--font-inter), system-ui, sans-serif;
+  /* Surfaces, from the page down to raised elements */
+  --color-void: #06080d;
+  --color-ink: #0a0e17;
+  --color-surface: #0f1522;
+  --color-raised: #151c2d;
+  --color-hover: #1b2438;
+
+  /* Borders */
+  --color-line: #212a3f;
+  --color-line-strong: #323e5a;
+
+  /* Text on dark: primary, secondary, tertiary */
+  --color-bone: #ece9e1;
+  --color-silver: #a8afbf;
+  --color-stone: #7a8399;
+
+  /* Light surfaces and their text */
+  --color-frost: #eceff4;
+  --color-frost-dim: #dce1ea;
+  --color-graphite: #121826;
+  --color-graphite-soft: #4a5368;
+
+  /* Accent: brass, the evidence highlight */
+  --color-brass: #e8b64a;
+  --color-brass-hi: #f3c96b;
+  --color-brass-lo: #b98a1f;
+  --color-brass-ink: #1a1303;
+
+  /* Status */
+  --color-mint: #5bc59c;
+  --color-amber: #f2a65a;
+  --color-rose: #f27373;
+  --color-sky: #7fa8ff;
+
+  --font-display: var(--font-bricolage), 'Segoe UI', system-ui, sans-serif;
+  --font-sans: var(--font-bricolage), 'Segoe UI', system-ui, sans-serif;
+  --font-serif: var(--font-newsreader), Georgia, 'Times New Roman', serif;
+  --font-mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+
+  --shadow-1: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-2: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 10px 28px -10px rgb(0 0 0 / 0.65);
+  --shadow-3: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 30px 70px -24px rgb(0 0 0 / 0.8);
+  --shadow-glow: 0 0 0 1px rgb(232 182 74 / 0.4), 0 10px 36px -10px rgb(232 182 74 / 0.45);
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  @apply bg-ink font-sans text-paper antialiased;
+  background: var(--color-ink);
+  color: var(--color-bone);
+  font-family: var(--font-sans);
+  font-optical-sizing: auto;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: rgb(232 182 74 / 0.35);
+  color: var(--color-bone);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-brass);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Quiet scrollbars that match the surfaces */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) transparent;
+}
+
+/* Overlay and panel motion. Only opacity and transform are animated. */
+@keyframes fx-fade-in { from { opacity: 0 } to { opacity: 1 } }
+@keyframes fx-fade-out { from { opacity: 1 } to { opacity: 0 } }
+@keyframes fx-pop-in { from { opacity: 0; transform: translate(-50%, -48%) scale(0.97) } to { opacity: 1; transform: translate(-50%, -50%) scale(1) } }
+@keyframes fx-pop-out { from { opacity: 1; transform: translate(-50%, -50%) scale(1) } to { opacity: 0; transform: translate(-50%, -48%) scale(0.97) } }
+@keyframes fx-slide-in-left { from { transform: translateX(-100%) } to { transform: translateX(0) } }
+@keyframes fx-slide-out-left { from { transform: translateX(0) } to { transform: translateX(-100%) } }
+@keyframes fx-slide-in-right { from { transform: translateX(100%) } to { transform: translateX(0) } }
+@keyframes fx-slide-out-right { from { transform: translateX(0) } to { transform: translateX(100%) } }
+@keyframes fx-rise { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: translateY(0) } }
+@keyframes fx-shimmer { from { transform: translateX(-100%) } to { transform: translateX(100%) } }
+@keyframes fx-indeterminate { 0% { transform: translateX(-100%) } 100% { transform: translateX(260%) } }
+@keyframes fx-pulse-dot { 0%, 100% { opacity: 1; transform: scale(1) } 50% { opacity: 0.4; transform: scale(0.8) } }
+
+.fx-overlay[data-state='open'] { animation: fx-fade-in 180ms var(--ease-out) both }
+.fx-overlay[data-state='closed'] { animation: fx-fade-out 140ms ease-in both }
+.fx-pop[data-state='open'] { animation: fx-pop-in 220ms var(--ease-out) both }
+.fx-pop[data-state='closed'] { animation: fx-pop-out 140ms ease-in both }
+.fx-sheet-left[data-state='open'] { animation: fx-slide-in-left 280ms var(--ease-out) both }
+.fx-sheet-left[data-state='closed'] { animation: fx-slide-out-left 200ms ease-in both }
+.fx-sheet-right[data-state='open'] { animation: fx-slide-in-right 300ms var(--ease-out) both }
+.fx-sheet-right[data-state='closed'] { animation: fx-slide-out-right 200ms ease-in both }
+.fx-rise { animation: fx-rise 420ms var(--ease-out) both }
+.fx-menu[data-state='open'] { animation: fx-pop-menu 160ms var(--ease-out) both }
+@keyframes fx-pop-menu { from { opacity: 0; transform: translateY(-4px) scale(0.98) } to { opacity: 1; transform: none } }
+
+/* Evidence highlight: a marker stroke that draws in */
+.mark-brass {
+  background: linear-gradient(transparent 12%, rgb(232 182 74 / 0.34) 12%, rgb(232 182 74 / 0.34) 92%, transparent 92%);
+  color: inherit;
+  border-radius: 2px;
+  padding: 0 0.15em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  html { scroll-behavior: auto }
+  *, *::before, *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
   }
 }

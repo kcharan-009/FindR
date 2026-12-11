@@ -1,4 +1,4 @@
-# ViralLens: chat with your documents
+# FINDR: find what matters in your documents
 
 Upload PDFs, ask questions in plain language, and get answers that show the page and the exact words they rely on. If the documents don't say, the app says so instead of guessing.
 
@@ -94,3 +94,20 @@ Not covered by automated tests: the browser interface (checked by hand), the Doc
 ## Repository guide
 
 `server.ts` entry · `src/server` API, ingestion, retrieval, providers · `src/app`, `src/components` interface · `src/shared` API types · `supabase/migrations` schema · `test`, `scripts` · `docs/ARCHITECTURE.md` (planning notes; the code and this file are the source of truth) · `docs/AI_NOTES.md` and `CLAUDE.md` (how AI was used).
+
+## Design system
+
+FINDR's interface is built from a small set of tokens and components, so every screen shares one look.
+
+- **Tokens** live in `src/app/globals.css` (`@theme`): midnight surfaces, silver text, and a single brass accent that is only used for things that were *found* (citations, highlights, primary actions). Status colours are mint, amber and rose.
+- **Type:** Bricolage Grotesque for the interface and headlines, Newsreader for answers and quotes, so reading text looks different from controls.
+- **Logo:** `src/components/brand/Logo.tsx`. The mark is an F whose middle arm ends in a lens. It has dark, light and single-colour variants, and `src/app/icon.svg` is the favicon.
+- **Components:** `src/components/ui` (button, input, dialog/sheet, dropdown, tooltip, toast, progress, skeleton, empty and error states) are built on Radix primitives and styled from the tokens. `src/components/evidence` holds the citation marker.
+- **Motion:** only transform and opacity animate. The hero is CSS 3D (no WebGL), plays once, then pauses off screen. Everything respects `prefers-reduced-motion`. No scroll library is used; native smooth scrolling is enough.
+- **Added dependencies:** `lucide-react` (icons), `@radix-ui/react-{dialog,dropdown-menu,tooltip}` (accessible overlays), `sonner` (toasts), `class-variance-authority`, `clsx`, `tailwind-merge` (component variants).
+
+### What was and was not checked in the redesign
+
+Checked in a browser: landing page at 1440, 1280, 768 and 390 px wide; sign-in/register page; the app shell, library, research view and source inspector at desktop and phone widths, using mocked API data and a generated sample PDF (a temporary harness, since removed). Type check, production build and the 61 existing tests pass.
+
+Not checked: the signed-in flows against the real backend after the redesign (sign-up, upload, processing, chat, versioning, deletion), because that needs a live account. The backend and API contracts were not changed. There is no lint script in this project.
