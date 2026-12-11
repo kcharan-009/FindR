@@ -10,6 +10,7 @@
     "dev": "tsx watch --env-file-if-exists=.env server.ts",
     "build": "next build",
     "start": "tsx --env-file-if-exists=.env server.ts --prod",
+    "serve": "next build && npm start",
     "db:migrate": "tsx --env-file-if-exists=.env scripts/migrate.ts",
     "typecheck": "next typegen && tsc -p tsconfig.json",
     "test": "vitest run",

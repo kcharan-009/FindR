@@ -1,0 +1,96 @@
+# ViralLens: chat with your documents
+
+Upload PDFs, ask questions in plain language, and get answers that show the page and the exact words they rely on. If the documents don't say, the app says so instead of guessing.
+
+TypeScript throughout. Next.js and Tailwind CSS for the interface, an Express API, Supabase (Postgres with pgvector, Auth, Storage). One process, one port: Express serves `/api/v1` and hands everything else to Next.js.
+
+## Run it
+
+You need Node 22 or newer and a free Supabase project.
+
+1. **Supabase.** Create a project. Under Authentication, Sign In / Providers, switch **Confirm email** off, so new users can sign in at once. Note the project URL, the publishable key, the secret key (copy it with the copy icon, it is about 40 characters) and the **session pooler** connection string with your database password in it.
+2. **Language model.** Any OpenAI-compatible chat endpoint works. A free Gemini key from Google AI Studio is enough. Groq and local Ollama also work; see `.env.example`.
+3. **Configure.**
+   ```
+   copy .env.example .env      (then fill in the values)
+   npm install
+   npm run db:migrate
+   ```
+4. **Start.**
+   ```
+   npm run serve               (builds, then starts on http://localhost:3000)
+   ```
+   For development, `npm run dev`. The first upload downloads the embedding model (about 25 MB), which takes a few seconds.
+
+`npm test` runs the tests. Tests marked as integration use the database in `.env`: they create two temporary users and delete them afterwards, so use a project you don't mind them touching.
+
+A `Dockerfile` is included for deployment. It has **not been built or run**, because Docker is not available on the development machine.
+
+## How it works
+
+```
+Browser ── sign in ──> Supabase Auth
+   │  REST + server-sent events, Bearer token
+   v
+server.ts ── /api/v1 ──> Express: auth, validation, ingestion queue, answering
+          └─ the rest ─> Next.js pages
+   v
+Supabase Postgres + pgvector · private Storage bucket · language model
+```
+
+### Ingestion
+1. Upload is checked: PDF signature (not the file name), size at most 20 MB, one pending version per document, no duplicate of a file you already have.
+2. The file goes to private storage under `userId/documentId/versionId.pdf`; a version row is queued.
+3. A background worker, one job at a time, reads each page with pdf.js and **rebuilds table rows from text positions**, so a row like `Pro | 25 USD per month | 5` stays together.
+4. Text is cleaned (null bytes, soft hyphens) and cut into chunks of about 200 tokens with 40 overlap, **never crossing a page**, so every citation has an exact page. When a chunk starts mid-table, the column titles are repeated.
+5. Chunks are embedded locally with all-MiniLM-L6-v2 (384 values) and saved in one transaction together with the switch to the new version. Nothing is searchable before that commit.
+6. Interrupted work resumes on startup. Failures are recorded with a reason (password protected, damaged, no text, too many pages).
+
+### Answering
+1. **Search** the user's current documents two ways: by meaning (cosine similarity) and by exact words (Postgres full-text), merged with reciprocal rank fusion. The exact-word search is there for names, codes and numbers, which small embedding models handle poorly.
+2. **Refuse early.** If the new question alone is not close enough to anything (similarity below 0.25), the model is never called.
+3. **Ask the model** for short statements, each with a source number and a word-for-word quote. Document text is sent inside tags and declared untrusted.
+4. **Verify on the server.** A statement is kept only if its quote appears word for word in the cited passage, and every number in the statement appears in the quote. Everything else is dropped, and the user is told how many statements were left out.
+5. If nothing survives, the answer is "I couldn't find this in your documents, so I won't guess."
+6. Citations (document, version, page, quote) come from stored data, never from the model.
+
+### Versions and deletion
+- A new version is processed beside the old one, which stays answerable. When the new one is ready, one transaction switches over, deletes the old chunks and clears quotes saved from the old version. Retrieval joins on the document's current version, so an old version cannot appear.
+- Delete hides the document at once, removes every stored file, then deletes the rows (versions, chunks, embeddings, sources). Chat answers that used the document are replaced with a notice. If file deletion fails, the request fails and can be retried; startup also finishes interrupted deletions.
+
+### Database
+`profiles`, `documents`, `document_versions`, `chunks` (text, page, `vector(384)`, full-text column), `conversations`, `messages`, `message_sources` (every passage given to the model, with a flag for the ones cited). Composite foreign keys make it impossible to attach a chunk or version to another user's document. See `supabase/migrations`.
+
+## Decisions and trade-offs
+
+- **Verified quotes instead of streamed text.** The user said a wrong answer is worse than none, so nothing is shown before it is checked. The cost: answers appear all at once after a few seconds, not word by word. This is the decision I would defend hardest.
+- **Express inside the Next.js process.** One command and one port, no CORS. The cost: it can't run on Vercel-style serverless hosting, and heavy ingestion shares a process with page serving.
+- **All data access through the API.** The browser only signs in. Row-level security is on with no policies, which blocks Supabase's public API. The server connects with a role that bypasses it, so isolation depends on the `user_id` filter in each query, the composite keys, and tests, not on RLS.
+- **No vector index.** An exact scan filtered by user is accurate and fast at this size. Approximate indexes with a user filter can quietly return too few results.
+- **Local embeddings, hosted language model.** Embeddings cost nothing and keep document text on the server. Answers need a stronger model than an 8 GB laptop can run, so the model is a replaceable adapter (primary plus optional fallback). Document excerpts go to that provider; free tiers may log or train on them, so use non-sensitive documents.
+- **Earlier answers are not sent back to the model.** Only the previous question is, for follow-ups. This keeps text from replaced versions out of new answers.
+- **Background queue in the process, state in the database.** No Redis. Simple and restart-safe; the cost is one job at a time.
+
+## What I chose not to build
+
+OCR for scanned PDFs (they fail with a clear message); formats other than PDF; sharing or teams; a re-ranking model; streaming text; account deletion; answer history search; per-document scoping in the chat screen (the API supports `documentIds`, the interface doesn't use it yet).
+
+## Biggest risks
+
+- **A real quote does not prove a correct statement.** The checks prove the quote is on the page and numbers match. They can't prove the sentence follows from the quote, or that a document's own hostile instruction wasn't repeated. That is why the quote and page are shown next to each statement. A test records this limit.
+- **Prompt injection** is reduced, not eliminated: untrusted tags, no tools for the model, answers rendered as plain text, and verification. A hostile document can still lead the model to quote the hostile text itself.
+- **Extraction quality.** Multi-column page layouts are read across columns; scans yield nothing; complex tables with merged cells may lose structure.
+- **Answer quality is only lightly measured.** The relevance threshold was chosen from 12 example questions (related scored 0.39 to 0.87, unrelated 0.11 or less). There is no proper evaluation set. English only. A vague follow-up such as "what about the other one?" may be refused.
+- **Third-party processing and free tiers.** Excerpts go to the language model provider; free limits are small and change; Supabase free projects pause when idle.
+- **Deletion has limits.** Backups kept by Supabase and logs kept by the model provider are outside the app's control.
+- **Not load-tested.** Behaviour with very large PDFs, many users, or slow models is unmeasured.
+
+## Testing
+
+`npm test` runs unit tests (text extraction including tables, chunking, quote verification, queue, token checks, highlighting) and integration tests against the real database and the real embedding model, with file storage held in memory and the language model scripted. Those cover ownership on every document and chat route, replacement, deletion while processing, redaction, and only-current-version search. A separate script, `scripts/try-model.ts`, runs the real model on fixed passages. Real file storage was checked with `scripts/check-storage.ts`.
+
+Not covered by automated tests: the browser interface (checked by hand), the Dockerfile, and the real JWT sign-in path against a live Supabase user (the token check is unit tested with generated keys).
+
+## Repository guide
+
+`server.ts` entry · `src/server` API, ingestion, retrieval, providers · `src/app`, `src/components` interface · `src/shared` API types · `supabase/migrations` schema · `test`, `scripts` · `docs/ARCHITECTURE.md` (planning notes; the code and this file are the source of truth) · `docs/AI_NOTES.md` and `CLAUDE.md` (how AI was used).
