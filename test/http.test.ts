@@ -13,10 +13,10 @@ describe('API basics', () => {
     expect(res.body).toEqual({ status: 'ok' });
   });
 
-  it('uses one error shape for unknown routes', async () => {
+  it('asks for sign-in before revealing which routes exist', async () => {
     const res = await request(app).get('/api/v1/nope');
-    expect(res.status).toBe(404);
-    expect(res.body.error.code).toBe('NOT_FOUND');
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe('UNAUTHENTICATED');
   });
 
   it('names missing variables without printing values', () => {

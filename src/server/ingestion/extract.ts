@@ -44,11 +44,18 @@ export function toLines(items: PositionedText[]): string {
     .join('\n');
 }
 
-export async function extractPages(pdf: Uint8Array): Promise<PageText[]> {
+export class PageLimitError extends Error {
+  constructor(readonly pages: number) {
+    super(`PDF has ${pages} pages`);
+  }
+}
+
+export async function extractPages(pdf: Uint8Array, maxPages = Infinity): Promise<PageText[]> {
   // pdf.js takes ownership of the buffer, so give it a copy.
   const task = getDocument({ data: new Uint8Array(pdf), verbosity: 0 });
   try {
     const document = await task.promise;
+    if (document.numPages > maxPages) throw new PageLimitError(document.numPages);
     const pages: PageText[] = [];
     for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber++) {
       const page = await document.getPage(pageNumber);
