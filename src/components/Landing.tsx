@@ -1,19 +1,19 @@
 'use client';
 
-import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
+import { motion } from 'motion/react';
 import Link from 'next/link';
-import { useRef, useState, type ReactNode } from 'react';
-import { ArrowRight, FileText, Lock, Menu, MessageSquareText, ScanSearch, ShieldCheck, Trash2, UploadCloud } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowRight, FileText, Lock, Menu, ScanSearch, Trash2 } from 'lucide-react';
 import { LogoMark, Logo } from '@/components/brand/Logo';
 import { CitationMarker } from '@/components/evidence/CitationMarker';
 import { HeroScene } from '@/components/landing/HeroScene';
+import { HowItWorks } from '@/components/landing/HowItWorks';
 import { buttonStyles } from '@/components/ui/button';
 import { Dialog, DialogTrigger, Sheet } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 
 const NAV = [
   ['How it works', '#how'],
-  ['Evidence', '#evidence'],
   ['Library', '#library'],
   ['Privacy', '#privacy'],
 ] as const;
@@ -79,62 +79,6 @@ function Hero() {
   );
 }
 
-function Problem() {
-  return (
-    <section className="border-t border-line bg-void px-5 py-28 sm:px-8 sm:py-40">
-      <div className="mx-auto grid max-w-7xl gap-14 lg:grid-cols-[1fr_1.1fr] lg:gap-24">
-        <h2 className="font-display text-[clamp(2rem,4.6vw,4rem)] font-semibold leading-[1.02] tracking-[-0.03em]">
-          The answer is in there somewhere. Page 212, probably.
-        </h2>
-        <div className="space-y-6 font-serif text-xl leading-[1.65] text-silver">
-          <p>Contracts, reports, manuals, papers. The knowledge your work depends on is locked inside long PDFs, buried in tables and footnotes, and spread across versions nobody remembers.</p>
-          <p>Search finds the word. It doesn’t find the answer. And an AI that answers without showing where it read it is worse than none, because you can’t tell when it is wrong.</p>
-          <p className="text-bone">FINDR answers only from your documents, and shows you the exact words it relied on.</p>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-const STEPS = [
-  { icon: UploadCloud, title: 'Upload documents', text: 'Drop in PDFs. FINDR reads every page, keeps tables intact, and remembers where each passage lives.' },
-  { icon: MessageSquareText, title: 'Ask naturally', text: 'Write the question the way you would ask a colleague. No keywords, no filters, no query syntax.' },
-  { icon: ScanSearch, title: 'Discover answers', text: 'FINDR searches by meaning and by exact words, then answers only from the passages it found.' },
-  { icon: ShieldCheck, title: 'Verify sources', text: 'Every statement carries a citation. Open it to see the page with the supporting words highlighted.' },
-] as const;
-
-function How() {
-  const ref = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start 70%', 'end 60%'] });
-  const reduce = useReducedMotion();
-  const fill = useTransform(scrollYProgress, [0, 1], [0, 1]);
-  return (
-    <section id="how" className="px-5 py-28 sm:px-8 sm:py-36">
-      <div className="mx-auto max-w-7xl">
-        <h2 className="max-w-3xl font-display text-[clamp(2rem,4.2vw,3.6rem)] font-semibold leading-[1.03] tracking-[-0.03em]">
-          From a pile of PDFs to an answer you can check.
-        </h2>
-        <div ref={ref} className="relative mt-16 grid gap-0 lg:grid-cols-[auto_1fr] lg:gap-14">
-          <div aria-hidden className="relative ml-[19px] hidden w-px bg-line lg:block">
-            <motion.div className="absolute inset-x-0 top-0 h-full origin-top bg-brass" style={{ scaleY: reduce ? 1 : fill }} />
-          </div>
-          <ol className="space-y-14 lg:space-y-24">
-            {STEPS.map((s, i) => (
-              <li key={s.title} className="grid items-start gap-5 sm:grid-cols-[auto_1fr] sm:gap-8">
-                <span className="grid size-10 place-items-center rounded-full border border-line-strong bg-raised font-display text-sm font-semibold text-brass lg:-ml-[4.35rem] lg:bg-ink">{i + 1}</span>
-                <div>
-                  <h3 className="flex items-center gap-3 font-display text-2xl font-semibold tracking-tight"><s.icon className="size-5 text-brass" aria-hidden />{s.title}</h3>
-                  <p className="mt-3 max-w-xl text-[1.05rem] leading-relaxed text-silver">{s.text}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </div>
-    </section>
-  );
-}
-
 const PASSAGE = [
   'Section 7. Returns and refunds.',
   'Customers may return any unused item ',
@@ -172,31 +116,6 @@ function Preview() {
             <p className="mt-4 text-[13px] leading-relaxed text-silver">{open ? 'The highlighted words are what the statement relies on.' : 'Select the citation to highlight its source.'}</p>
           </div>
         </div>
-      </div>
-    </section>
-  );
-}
-
-function Evidence() {
-  return (
-    <section id="evidence" className="px-5 py-28 sm:px-8 sm:py-40">
-      <div className="mx-auto grid max-w-7xl gap-14 lg:grid-cols-2 lg:items-center lg:gap-24">
-        <div>
-          <h2 className="font-display text-[clamp(2rem,4.2vw,3.6rem)] font-semibold leading-[1.03] tracking-[-0.03em]">Every claim is checked before you see it.</h2>
-          <p className="mt-6 max-w-lg text-[1.05rem] leading-relaxed text-silver">The model proposes a statement and quotes the words it used. FINDR then confirms the quote really appears on that page, and that every number matches. Anything that fails is left out, and you are told.</p>
-        </div>
-        <dl className="space-y-0 divide-y divide-line border-y border-line">
-          {[
-            ['Quoted, not paraphrased', 'Each citation includes the exact words from your document.'],
-            ['Numbers must match', 'A figure in the answer that is not in the quote is rejected.'],
-            ['Silence beats a guess', 'When the documents do not contain the answer, FINDR says so.'],
-          ].map(([t, d]) => (
-            <div key={t} className="grid gap-1 py-6 sm:grid-cols-[14rem_1fr] sm:gap-8">
-              <dt className="font-display text-lg font-semibold">{t}</dt>
-              <dd className="text-silver">{d}</dd>
-            </div>
-          ))}
-        </dl>
       </div>
     </section>
   );
@@ -296,10 +215,8 @@ export function Landing() {
       <Nav />
       <main>
         <Hero />
-        <Problem />
-        <How />
+        <HowItWorks />
         <Preview />
-        <Evidence />
         <Library />
         <Privacy />
         <Closing />
