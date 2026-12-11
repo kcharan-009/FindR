@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import type { HealthResponse } from '@/shared/api';
 import { loadEnv } from '../config/env';
 import { requireAuth, supabaseKeys } from './auth';
+import { chatRouter } from './chat';
 import { documentsRouter } from './documents';
 import { errorHandler, notFound } from './errors';
 
@@ -34,6 +35,19 @@ export function createApi(): Router {
     rateLimit({ windowMs: 60_000, limit: 60, standardHeaders: 'draft-7', legacyHeaders: false }),
     express.json({ limit: '4kb' }),
     documentsRouter(),
+  );
+
+  api.use(
+    '/conversations',
+    rateLimit({
+      windowMs: 60_000,
+      limit: 60,
+      standardHeaders: 'draft-7',
+      legacyHeaders: false,
+      keyGenerator: (req) => req.user?.id ?? 'anonymous',
+    }),
+    express.json({ limit: '16kb' }),
+    chatRouter(),
   );
 
   api.use(notFound);

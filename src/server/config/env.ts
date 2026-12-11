@@ -12,6 +12,14 @@ const schema = z.object({
   MAX_DOCUMENTS_PER_USER: positiveInt(50),
   CHUNK_MAX_TOKENS: positiveInt(200),
   CHUNK_OVERLAP_TOKENS: z.coerce.number().int().min(0).default(40),
+  RETRIEVAL_TOP_K: positiveInt(6),
+  RETRIEVAL_MIN_SCORE: z.coerce.number().min(0).max(1).default(0.25),
+  LLM_PRIMARY_BASE_URL: z.string().optional(),
+  LLM_PRIMARY_API_KEY: z.string().optional(),
+  LLM_PRIMARY_MODEL: z.string().optional(),
+  LLM_FALLBACK_BASE_URL: z.string().optional(),
+  LLM_FALLBACK_API_KEY: z.string().optional(),
+  LLM_FALLBACK_MODEL: z.string().optional(),
 });
 
 export type Env = z.infer<typeof schema>;
