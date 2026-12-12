@@ -85,7 +85,7 @@ function DocRow({ doc, deleting, onAsk, onReplace, onDelete }: { doc: DocumentSu
   );
 }
 
-export function Library({ docs, loading, onChange, onAsk }: { docs: DocumentSummary[]; loading: boolean; onChange: () => void; onAsk: (documentId: string) => void }) {
+export function Library({ docs, loading, onChange, onAsk }: { docs: DocumentSummary[]; loading: boolean; onChange: () => void | Promise<unknown>; onAsk: (documentId: string) => void }) {
   const input = useRef<HTMLInputElement>(null);
   const replaceInput = useRef<HTMLInputElement>(null);
   const replaceTarget = useRef<string | null>(null);
@@ -132,8 +132,8 @@ export function Library({ docs, loading, onChange, onAsk }: { docs: DocumentSumm
     } catch (e) {
       toast.error('Could not delete', { description: e instanceof ApiClientError ? e.message : 'Something went wrong.' });
     } finally {
-      setDeleting((s) => { const n = new Set(s); n.delete(doc.id); return n; });
-      onChange();
+      // Refresh the list first, so the removed row cannot flash back while the old list is still showing.
+      try { await onChange(); } finally { setDeleting((s) => { const n = new Set(s); n.delete(doc.id); return n; }); }
     }
   }
 

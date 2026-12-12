@@ -9,3 +9,6 @@ coverage/
 next-env.d.ts
 *.tsbuildinfo
 .cache/
+
+# Demo recordings (large)
+demo/

@@ -114,7 +114,7 @@ export function Workspace({ email, onSignOut, onDeleteAccount, authed }: { email
                   <Library
                     docs={docs}
                     loading={docsLoading}
-                    onChange={() => void refreshDocs().catch(() => {})}
+                    onChange={() => refreshDocs().catch(() => {})}
                     onAsk={(id) => { setScope([id]); setActiveId(null); setOpened(null); go('research'); }}
                   />
                 )}
