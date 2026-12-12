@@ -52,7 +52,15 @@ export class PageLimitError extends Error {
 
 export async function extractPages(pdf: Uint8Array, maxPages = Infinity): Promise<PageText[]> {
   // pdf.js takes ownership of the buffer, so give it a copy.
-  const task = getDocument({ data: new Uint8Array(pdf), verbosity: 0 });
+  const task = getDocument({
+    data: new Uint8Array(pdf),
+    verbosity: 0,
+    // Uploaded files are untrusted: no embedded font programs, no system fonts, no extra fetching.
+    disableFontFace: true,
+    useSystemFonts: false,
+    disableAutoFetch: true,
+    disableStream: true,
+  });
   try {
     const document = await task.promise;
     if (document.numPages > maxPages) throw new PageLimitError(document.numPages);

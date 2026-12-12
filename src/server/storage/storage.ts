@@ -33,6 +33,18 @@ export const storage = {
     if (error) throw new Error(`Storage delete failed: ${error.message}`);
   },
 
+  /** Removes every file under a user's folder, whether or not the database knows about it. */
+  async removeUserFolder(userId: string): Promise<void> {
+    const folders = await bucket().list(userId, { limit: 1000 });
+    if (folders.error) throw new Error(`Storage list failed: ${folders.error.message}`);
+    for (const folder of folders.data) {
+      const inner = await bucket().list(`${userId}/${folder.name}`, { limit: 1000 });
+      if (inner.error) throw new Error(`Storage list failed: ${inner.error.message}`);
+      const paths = inner.data.map((f) => `${userId}/${folder.name}/${f.name}`);
+      if (paths.length > 0) await this.remove(paths);
+    }
+  },
+
   async exists(path: string): Promise<boolean> {
     const slash = path.lastIndexOf('/');
     const { data, error } = await bucket().list(path.slice(0, slash), { search: path.slice(slash + 1) });

@@ -101,7 +101,7 @@ export async function addUserMessage(userId: string, conversationId: string, con
     "insert into messages (conversation_id, user_id, role, content) values ($1, $2, 'user', $3) returning id",
     [conversationId, userId, content],
   );
-  await getPool().query('update conversations set updated_at = now() where id = $1', [conversationId]);
+  await getPool().query('update conversations set updated_at = now() where id = $1 and user_id = $2', [conversationId, userId]);
   return rows[0]!.id;
 }
 
@@ -158,7 +158,7 @@ export async function saveAnswer(userId: string, conversationId: string, answer:
         [id, marker, cited, chunk.documentId, chunk.versionId, chunk.documentTitle, chunk.versionNumber, chunk.pageNumber, citation?.snippet ?? null, citation?.quote ?? null],
       );
     }
-    await db.query('update conversations set updated_at = now() where id = $1', [conversationId]);
+    await db.query('update conversations set updated_at = now() where id = $1 and user_id = $2', [conversationId, userId]);
     return {
       id,
       role: 'assistant',

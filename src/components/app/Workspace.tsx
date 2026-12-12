@@ -16,7 +16,7 @@ import type { Conversation, DocumentSummary, Source } from '@/shared/api';
 
 interface Opened { source: Source; claim: string | null }
 
-export function Workspace({ email, onSignOut, authed }: { email: string; onSignOut: () => void; authed: boolean }) {
+export function Workspace({ email, onSignOut, onDeleteAccount, authed }: { email: string; onSignOut: () => void; onDeleteAccount: () => Promise<void>; authed: boolean }) {
   const wide = useMedia('(min-width: 1280px)');
   const desktop = useMedia('(min-width: 1024px)');
   const [docs, setDocs] = useState<DocumentSummary[]>([]);
@@ -65,6 +65,7 @@ export function Workspace({ email, onSignOut, authed }: { email: string; onSignO
       onNewChat={() => { setActiveId(null); setOpened(null); go('research'); }}
       onOpenChat={(id) => { setActiveId(id); setOpened(null); go('research'); }}
       onSignOut={onSignOut}
+      onDeleteAccount={onDeleteAccount}
     />
   );
 

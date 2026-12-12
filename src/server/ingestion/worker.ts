@@ -1,3 +1,4 @@
+import { logError } from '../log';
 import { loadEnv } from '../config/env';
 import { clearStoragePaths, deleteDocumentRows, findLeftovers, markDeleting } from '../documents/repository';
 import { getEmbeddings } from '../providers/embedding';
@@ -22,7 +23,7 @@ function errorCode(error: unknown): string {
   const name = error instanceof Error ? error.name : '';
   if (name === 'PasswordException') return 'PASSWORD_PROTECTED';
   if (name === 'InvalidPDFException' || name === 'FormatError' || name === 'MissingPDFException') return 'UNREADABLE';
-  console.error('Ingestion failed', error);
+  logError('Ingestion failed', error);
   return 'PROCESSING_ERROR';
 }
 
@@ -32,7 +33,7 @@ async function tryRemove(paths: string[]): Promise<void> {
     await clearStoragePaths(paths);
   } catch (error) {
     // The startup sweep will retry.
-    console.error('Could not remove stored file', error instanceof Error ? error.message : error);
+    logError('Could not remove stored file', error);
   }
 }
 
@@ -93,6 +94,6 @@ export async function recover(): Promise<void> {
     }
     if (files.length > 0) await tryRemove(files);
   } catch (error) {
-    console.error('Startup recovery failed', error instanceof Error ? error.message : error);
+    logError('Startup recovery failed', error);
   }
 }

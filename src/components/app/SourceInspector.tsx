@@ -33,7 +33,10 @@ export function SourceInspector({ source, claim, onClose }: { source: Source; cl
       const { url } = await api<{ url: string }>(`/documents/${source.documentId}/file`);
       const pdfjs = await import('pdfjs-dist');
       pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
-      const pdf = await pdfjs.getDocument({ url }).promise;
+      // Fetched here with no-store so the browser never keeps a copy of a private document on disk.
+      const response = await fetch(url, { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' });
+      if (!response.ok) throw new Error('The document could not be loaded.');
+      const pdf = await pdfjs.getDocument({ data: new Uint8Array(await response.arrayBuffer()) }).promise;
       const page = await pdf.getPage(source.pageNumber);
       const viewport = page.getViewport({ scale: 1.6 });
       const element = canvas.current;

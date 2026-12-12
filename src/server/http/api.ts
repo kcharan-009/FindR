@@ -6,7 +6,9 @@ import { loadEnv } from '../config/env';
 import { requireAuth, supabaseKeys } from './auth';
 import { chatRouter } from './chat';
 import { documentsRouter } from './documents';
+import { deleteAccount } from '../account/service';
 import { errorHandler, notFound } from './errors';
+import { noStore, perUser } from './limits';
 
 // Built on the first request so the app can start (and tests can run) without a full environment.
 let auth: RequestHandler | undefined;
@@ -20,6 +22,8 @@ export function createApi(): Router {
   api.use(helmet());
   api.use(rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-7', legacyHeaders: false }));
 
+  // Nothing the API returns may be cached anywhere.
+  api.use(noStore);
   api.get('/health', (_req, res) => {
     const body: HealthResponse = { status: 'ok' };
     res.json(body);
@@ -30,9 +34,14 @@ export function createApi(): Router {
   api.get('/me', (req, res) => {
     res.json(req.user);
   });
+  // Erases the account and everything it owns. Counted per user and kept rare.
+  api.delete('/me', perUser(3, 3_600_000), async (req, res) => {
+    await deleteAccount(req.user!.id);
+    res.status(204).end();
+  });
   api.use(
     '/documents',
-    rateLimit({ windowMs: 60_000, limit: 60, standardHeaders: 'draft-7', legacyHeaders: false }),
+    perUser(60),
     express.json({ limit: '4kb' }),
     documentsRouter(),
   );

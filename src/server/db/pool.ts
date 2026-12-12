@@ -1,3 +1,4 @@
+import { logError } from '../log';
 import pg from 'pg';
 import { loadEnv } from '../config/env';
 
@@ -6,7 +7,7 @@ let pool: pg.Pool | undefined;
 export function getPool(): pg.Pool {
   if (!pool) {
     pool = new pg.Pool({ connectionString: loadEnv().DATABASE_URL, max: 5 });
-    pool.on('error', (error) => console.error('Database pool error', error.message));
+    pool.on('error', (error) => logError('Database pool error', error));
   }
   return pool;
 }

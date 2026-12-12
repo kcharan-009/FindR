@@ -1,3 +1,4 @@
+import { logError } from '../log';
 import { createHash, randomUUID } from 'node:crypto';
 import { loadEnv } from '../config/env';
 import { HttpError } from '../http/errors';
@@ -83,7 +84,7 @@ export async function removeDocument(userId: string, documentId: string): Promis
   try {
     await storage.remove(paths);
   } catch (error) {
-    console.error(error instanceof Error ? error.message : error);
+    logError('Stored file delete failed', error);
     throw new HttpError(502, 'STORAGE_DELETE_FAILED', 'Could not delete the stored file. Try again.');
   }
   await repo.deleteDocumentRows(userId, documentId);

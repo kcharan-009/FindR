@@ -5,7 +5,9 @@ import { getLlmProviders } from '../providers/llm/openai-compatible';
 import { LlmError, type LlmProvider } from '../providers/llm/types';
 import { answerQuestion } from '../rag/answer';
 import { retrieve } from '../rag/retrieve';
+import { logError } from '../log';
 import { HttpError } from './errors';
+import { perUser } from './limits';
 
 const idSchema = z.uuid();
 const parseId = (value: unknown): string => {
@@ -53,7 +55,8 @@ export function chatRouter({ providers }: ChatDeps = { providers: getLlmProvider
     res.status(204).end();
   });
 
-  router.post('/:id/messages', async (req, res) => {
+  // Each question calls an outside language model, so it has its own tighter limit.
+  router.post('/:id/messages', perUser(15), async (req, res) => {
     const user = userId(req);
     const conversationId = parseId(req.params.id);
     const body = askBody.safeParse(req.body);
@@ -94,7 +97,7 @@ export function chatRouter({ providers }: ChatDeps = { providers: getLlmProvider
     } catch (error) {
       if (!abort.signal.aborted) {
         const known = error instanceof HttpError;
-        if (!known && !(error instanceof LlmError)) console.error(error);
+        if (!known && !(error instanceof LlmError)) logError('Answer failed', error);
         send('error', {
           code: known ? error.code : error instanceof LlmError ? 'LLM_UNAVAILABLE' : 'INTERNAL',
           message: known

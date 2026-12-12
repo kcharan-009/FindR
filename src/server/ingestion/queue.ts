@@ -1,3 +1,4 @@
+import { logError } from '../log';
 /** Runs jobs one at a time, in order. A failing job never stops the queue. */
 export class JobQueue {
   private pending: string[] = [];
@@ -26,7 +27,7 @@ export class JobQueue {
         try {
           await this.handler(id);
         } catch (error) {
-          console.error('Ingestion job crashed', id, error);
+          logError('Ingestion job crashed', error);
         }
       }
     } finally {

@@ -1,9 +1,12 @@
 'use client';
 
 import { motion } from 'motion/react';
-import { Library, LogOut, MessageSquarePlus, ScanSearch } from 'lucide-react';
+import { Library, LogOut, MessageSquarePlus, ScanSearch, Trash2 } from 'lucide-react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { Logo } from '@/components/brand/Logo';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogClose, DialogContent } from '@/components/ui/dialog';
 import { DropdownContent, DropdownItem, DropdownLabel, DropdownMenu, DropdownSeparator, DropdownTrigger } from '@/components/ui/dropdown';
 import { cn } from '@/lib/utils';
 import type { Conversation } from '@/shared/api';
@@ -20,9 +23,14 @@ interface Props {
   onNewChat: () => void;
   onOpenChat: (id: string) => void;
   onSignOut: () => void;
+  /** Erases the account and all its data. Resolves when done. */
+  onDeleteAccount: () => Promise<void>;
 }
 
-export function Sidebar({ view, email, conversations, activeId, docCount, onView, onNewChat, onOpenChat, onSignOut }: Props) {
+export function Sidebar({ view, email, conversations, activeId, docCount, onView, onNewChat, onOpenChat, onSignOut, onDeleteAccount }: Props) {
+  const [confirming, setConfirming] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [failed, setFailed] = useState(false);
   const items = [
     { id: 'research' as const, label: 'Research', icon: ScanSearch },
     { id: 'library' as const, label: 'Library', icon: Library, badge: docCount || undefined },
@@ -87,9 +95,33 @@ export function Sidebar({ view, email, conversations, activeId, docCount, onView
             <p className="truncate px-2.5 pb-2 text-sm text-bone">{email}</p>
             <DropdownSeparator />
             <DropdownItem icon={<LogOut />} onSelect={onSignOut}>Sign out</DropdownItem>
+            <DropdownItem icon={<Trash2 />} danger onSelect={() => { setFailed(false); setConfirming(true); }}>Delete account and data</DropdownItem>
           </DropdownContent>
         </DropdownMenu>
       </div>
+
+      <Dialog open={confirming} onOpenChange={(open) => !deleting && setConfirming(open)}>
+        <DialogContent
+          title="Delete your account and data?"
+          description="This permanently deletes your documents, their stored files, extracted text and search data, all conversations and your sign-in account. It cannot be undone."
+        >
+          {failed && <p role="alert" className="mb-4 text-sm text-rose">Deletion did not finish. Nothing is visible any more, but please try again.</p>}
+          <div className="flex justify-end gap-2">
+            <DialogClose asChild><Button variant="ghost" disabled={deleting}>Cancel</Button></DialogClose>
+            <Button
+              variant="danger"
+              loading={deleting}
+              onClick={async () => {
+                setDeleting(true);
+                setFailed(false);
+                try { await onDeleteAccount(); } catch { setFailed(true); setDeleting(false); }
+              }}
+            >
+              Delete everything
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -65,8 +65,8 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
             </div>
             <div>
               <Label htmlFor="password">Password</Label>
-              <Input id="password" type="password" required minLength={6} autoComplete={isLogin ? 'current-password' : 'new-password'} value={password} onChange={(e) => setPassword(e.target.value)} aria-describedby="pw-hint" />
-              {!isLogin && <p id="pw-hint" className="mt-1.5 text-xs text-stone">At least 6 characters.</p>}
+              <Input id="password" type="password" required minLength={8} autoComplete={isLogin ? 'current-password' : 'new-password'} value={password} onChange={(e) => setPassword(e.target.value)} aria-describedby="pw-hint" />
+              {!isLogin && <p id="pw-hint" className="mt-1.5 text-xs text-stone">At least 8 characters.</p>}
             </div>
             {error && <p role="alert" className="rounded-md border border-rose/30 bg-rose/8 px-3 py-2.5 text-sm text-rose">{error}</p>}
             {notice && <p role="status" className="flex items-start gap-2 rounded-md border border-mint/30 bg-mint/8 px-3 py-2.5 text-sm text-mint"><CheckCircle2 className="mt-0.5 size-4 shrink-0" />{notice}</p>}
@@ -74,6 +74,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
               {isLogin ? 'Sign in' : 'Create account'}{!busy && <ArrowRight className="size-4" aria-hidden />}
             </Button>
           </form>
+          {!isLogin && <p className="mt-5 text-xs leading-relaxed text-stone">Your documents are private to your account. Questions and the matching passages are sent to a language model to write answers. You can delete your account and all data at any time.</p>}
           <p className="mt-7 text-sm text-silver">
             {isLogin ? 'New to FINDR? ' : 'Already have an account? '}
             <Link href={isLogin ? '/register' : '/login'} className="font-medium text-brass underline-offset-4 hover:underline">{isLogin ? 'Create an account' : 'Sign in'}</Link>

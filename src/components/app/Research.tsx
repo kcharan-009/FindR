@@ -213,7 +213,7 @@ export function Research({ docs, docsLoading, activeId, activeMarker, onActiveCh
             />
             <Button type="submit" variant="primary" size="icon" aria-label="Send question" disabled={!ready || Boolean(stage) || !question.trim()} className="size-11 rounded-xl"><ArrowUp className="size-5" /></Button>
           </div>
-          <p className="mt-2 hidden text-center text-xs text-stone sm:block">Enter to send · Shift + Enter for a new line</p>
+          <p className="mt-2 text-center text-xs leading-relaxed text-stone">To write each answer, FINDR sends your question and the few matching passages to a language model. Never whole documents, file names or your email.</p>
         </form>
       </div>
     </section>

@@ -5,6 +5,7 @@ import { loadEnv } from '../config/env';
 import * as repo from '../documents/repository';
 import * as service from '../documents/service';
 import { HttpError } from './errors';
+import { perUser } from './limits';
 
 const idParam = z.uuid();
 const parseId = (value: unknown): string => {
@@ -53,7 +54,7 @@ const renameBody = z.object({ title: z.string().trim().min(1).max(200) });
 export function documentsRouter(): Router {
   const router = express.Router();
 
-  router.post('/', receiveFile, async (req, res) => {
+  router.post('/', perUser(10), receiveFile, async (req, res) => {
     const title = typeof req.body?.title === 'string' ? req.body.title.slice(0, 200) : undefined;
     res.status(202).json(await service.uploadDocument(userId(req), toUpload(req), title));
   });
@@ -77,7 +78,7 @@ export function documentsRouter(): Router {
     res.json(await repo.getDocument(userId(req), id));
   });
 
-  router.post('/:id/versions', receiveFile, async (req, res) => {
+  router.post('/:id/versions', perUser(10), receiveFile, async (req, res) => {
     res.status(202).json(await service.uploadVersion(userId(req), parseId(req.params.id), toUpload(req)));
   });
 

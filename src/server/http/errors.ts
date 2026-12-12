@@ -1,5 +1,6 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express';
 import type { ApiError } from '@/shared/api';
+import { logError } from '../log';
 
 export class HttpError extends Error {
   constructor(
@@ -21,7 +22,7 @@ export const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
     return;
   }
   const known = error instanceof HttpError;
-  if (!known) console.error(error);
+  if (!known) logError('Request failed', error);
   const body: ApiError = {
     error: {
       code: known ? error.code : 'INTERNAL',

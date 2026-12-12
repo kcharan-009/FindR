@@ -73,7 +73,7 @@ Supabase Postgres + pgvector · private Storage bucket · language model
 
 ## What I chose not to build
 
-OCR for scanned PDFs (they fail with a clear message); formats other than PDF; sharing or teams; a re-ranking model; streaming text; account deletion; answer history search; per-document scoping in the chat screen (the API supports `documentIds`, the interface doesn't use it yet).
+OCR for scanned PDFs (they fail with a clear message); formats other than PDF; sharing or teams; a re-ranking model; streaming text; answer history search; per-document scoping in the chat screen (the API supports `documentIds`, the interface doesn't use it yet).
 
 ## Biggest risks
 
@@ -85,9 +85,40 @@ OCR for scanned PDFs (they fail with a clear message); formats other than PDF; s
 - **Deletion has limits.** Backups kept by Supabase and logs kept by the model provider are outside the app's control.
 - **Not load-tested.** Behaviour with very large PDFs, many users, or slow models is unmeasured.
 
+## Security and privacy
+
+**What protects each user's data**
+
+- Every API route needs a valid Supabase sign-in token. The server checks its signature, issuer and audience, and takes the user ID only from the token. A user ID in a request body, query or header is never read.
+- Every query filters on the owner's ID, and foreign keys tie chunks, versions and messages to the same owner. Other users' IDs give "not found", not "forbidden". Row-level security is on for every table with no policies, so the database's public REST interface returns nothing.
+- Stored PDFs are in a private bucket. A file is only reachable through a link that lasts 60 seconds and is issued after an ownership check.
+- All SQL is parameterised. Uploads are checked by size and file signature, names are cleaned, and the PDF parser runs with embedded fonts and extra fetching off.
+- Nothing the API returns can be cached: `Cache-Control: no-store` on every API response and on the signed-in page. The source viewer fetches the PDF with no-store too, so a copy is not kept on disk by the browser.
+- Pages send a Content-Security-Policy (scripts from this site only, no framing, connections only to this site and Supabase), HSTS in production, a restrictive Permissions-Policy and the usual nosniff and referrer headers.
+- Rate limits are counted per signed-in user: 60 requests a minute to documents, 10 uploads, 15 questions, and 3 account deletions an hour.
+- Errors are logged by kind and message only. Questions, passages, file contents and database row values are never written to logs.
+- Users can delete one document, one conversation, or their whole account. Account deletion removes stored files, extracted text, embeddings, conversations and the sign-in account.
+- No secret reaches the browser: the browser bundle holds only the public Supabase URL and publishable key. `.env` is git-ignored and was never committed (checked across the full history).
+
+**What the language model sees**
+
+To write an answer, the server sends the user's question, the previous question in that conversation, and up to six short passages from the user's own documents. It does not send whole documents, file names, document titles, the email address or the user ID. Embeddings are computed locally and never leave the server. FINDR stores nothing at the model provider, but the provider receives that text. Read your provider's retention terms: for example, free Gemini API tiers may use prompts to improve Google's products. For sensitive documents use a paid tier with no-training terms or a local model (Ollama, set in `.env`), in which case nothing leaves the machine.
+
+Answers are shown as plain text with no links or images, so a hostile document cannot make the page load an outside address, and every statement is checked against the stored text before it is shown.
+
+**Known limits**
+
+- A sign-in token stays valid until it expires (about an hour) even after sign-out, because tokens are checked offline.
+- The server connects to the database with a role that bypasses row-level security, so isolation depends on the owner filters in the code. Tests cover them, but a least-privilege database role would be a stronger second layer.
+- Email confirmation is off in the Supabase project so reviewers can sign up instantly. That means an email address is not proven to belong to the person who registered it, and sign-up can reveal whether an address is already registered. Turn it on for real use. Also raise the minimum password length in Supabase (the form asks for 8, the project default is 6).
+- Behind a proxy, set `TRUST_PROXY=1`, or all users share one IP for the global rate limit.
+- A hostile PDF could make the parser slow; page and size limits bound it, but there is no hard per-file timeout.
+- The page policy keeps `'unsafe-inline'` for scripts because Next.js needs it; a nonce-based policy would be stricter. The signed-in source viewer under this policy was not tested with a live account.
+- Backups kept by Supabase and logs kept by the model provider are outside the app's control.
+
 ## Testing
 
-`npm test` runs unit tests (text extraction including tables, chunking, quote verification, queue, token checks, highlighting) and integration tests against the real database and the real embedding model, with file storage held in memory and the language model scripted. Those cover ownership on every document and chat route, replacement, deletion while processing, redaction, and only-current-version search. A separate script, `scripts/try-model.ts`, runs the real model on fixed passages. Real file storage was checked with `scripts/check-storage.ts`.
+`npm test` runs unit tests (text extraction including tables, chunking, quote verification, queue, token checks, highlighting) and integration tests against the real database and the real embedding model, with file storage held in memory and the language model scripted. Those cover ownership on every document and chat route, per-user upload limits, full account erasure that leaves other users untouched, replacement, deletion while processing, redaction, and only-current-version search. A separate script, `scripts/try-model.ts`, runs the real model on fixed passages. Real file storage was checked with `scripts/check-storage.ts`.
 
 Not covered by automated tests: the browser interface (checked by hand), the Dockerfile, and the real JWT sign-in path against a live Supabase user (the token check is unit tested with generated keys).
 
