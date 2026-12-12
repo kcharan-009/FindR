@@ -83,9 +83,9 @@ OCR for scanned PDFs (they fail with a clear message); formats other than PDF; s
 
 ## Evaluation
 
-`npm run eval` runs 18 questions plus a cross-user isolation check through the real pipeline (production retrieval on the real database, local embeddings, the real language model) against three small generated PDFs, then writes [docs/EVAL_REPORT.md](docs/EVAL_REPORT.md) with every question, the response and why it passed or failed. It is not part of `npm test` because it calls the language model and takes about two minutes.
+`npm run eval` runs 21 questions plus a cross-user isolation check through the real pipeline (production retrieval on the real database, local embeddings, the real language model) against three small generated PDFs, then writes [docs/EVAL_REPORT.md](docs/EVAL_REPORT.md) with every question, the response and why it passed or failed. It is not part of `npm test` because it calls the language model and takes about two minutes.
 
-The latest run passed 18 of 19 checks. The failure is a real one: the vague follow-up "And Basic?" is refused, because relevance is judged on the new question alone (this stops an old topic from carrying a new question). That trade-off is listed under risks. The set is small and simple, and a run can differ because the model is not deterministic, so treat it as a sanity check, not an accuracy figure.
+The latest run passed all 21 checks. The first run had one failure: a short follow-up such as "And Basic?" was refused, because relevance was judged on the new question alone. Questions of four words or fewer that follow another question are now judged together with it, which fixed that case. A topic change ("And the weather?") is still refused, since the answer must still be found and quoted word for word in a page. Longer vague follow-ups ("what about the other one?") may still be refused. The set is small and simple, and a run can differ because the model is not deterministic, so treat it as a sanity check, not an accuracy figure.
 
 ## Biggest risks
 

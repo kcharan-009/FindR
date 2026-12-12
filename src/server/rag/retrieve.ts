@@ -75,6 +75,10 @@ export interface Retrieval {
  * The previous question helps find passages for a follow-up, but relevance is always
  * judged on the new question alone, so a change of topic cannot ride on the old one.
  */
+/** A question this short ("And Basic?") means nothing alone, so it is judged together with the previous one. */
+export const isShortFollowUp = (question: string, previousQuestion: string | undefined): boolean =>
+  Boolean(previousQuestion) && question.trim().split(/\s+/).length <= 4;
+
 export async function retrieve(
   userId: string,
   question: string,
@@ -90,8 +94,9 @@ export async function retrieve(
   const pool = getPool();
   const limit = 20;
 
-  const vectorSearch = async (vector: string) =>
-    (await pool.query<Row>(`${COLUMNS} ${FROM} order by c.embedding <=> $1::extensions.vector limit $4`, [vector, userId, documentIds, limit, questionVector])).rows.map(toChunk);
+  // `judgeBy` is the vector that similarity is measured against for the relevance gate.
+  const vectorSearch = async (vector: string, judgeBy = questionVector) =>
+    (await pool.query<Row>(`${COLUMNS} ${FROM} order by c.embedding <=> $1::extensions.vector limit $4`, [vector, userId, documentIds, limit, judgeBy])).rows.map(toChunk);
   const textSearch = async (text: string) => {
     const tsQuery = toTsQuery(text);
     if (!tsQuery) return [];
@@ -106,7 +111,7 @@ export async function retrieve(
   // The new question is always searched on its own, so a standalone question is never pulled off
   // course by the previous one. The combined text is searched as well, to rescue short follow-ups.
   const lists = [await vectorSearch(questionVector), await textSearch(question)];
-  if (previousQuestion) lists.push(await vectorSearch(searchVector));
+  if (previousQuestion) lists.push(await vectorSearch(searchVector, isShortFollowUp(question, previousQuestion) ? searchVector : questionVector));
 
   return {
     chunks: fuse(lists, env.RETRIEVAL_TOP_K),
