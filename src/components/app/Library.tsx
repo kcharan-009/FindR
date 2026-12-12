@@ -1,7 +1,7 @@
 'use client';
 
 import { AnimatePresence, motion } from 'motion/react';
-import { AlertCircle, CheckCircle2, FileText, FilePlus2, Layers, MoreHorizontal, RefreshCw, Trash2, UploadCloud } from 'lucide-react';
+import { AlertCircle, CheckCircle2, FileText, FilePlus2, Layers, MessageSquareText, MoreHorizontal, RefreshCw, Trash2, UploadCloud } from 'lucide-react';
 import { useMemo, useRef, useState, type DragEvent } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -33,7 +33,7 @@ function StatusBadge({ doc, deleting }: { doc: DocumentSummary; deleting: boolea
   return <Badge tone="mint"><CheckCircle2 className="size-3" />Indexed</Badge>;
 }
 
-function DocRow({ doc, deleting, onReplace, onDelete }: { doc: DocumentSummary; deleting: boolean; onReplace: () => void; onDelete: () => void }) {
+function DocRow({ doc, deleting, onAsk, onReplace, onDelete }: { doc: DocumentSummary; deleting: boolean; onAsk: () => void; onReplace: () => void; onDelete: () => void }) {
   const cur = doc.currentVersion;
   const pending = doc.pendingVersion;
   const busy = stateOf(doc) === 'working' || deleting;
@@ -72,6 +72,7 @@ function DocRow({ doc, deleting, onReplace, onDelete }: { doc: DocumentSummary; 
             <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${doc.title}`} disabled={deleting}><MoreHorizontal className="size-4" /></Button>
           </DropdownTrigger>
           <DropdownContent>
+            {cur && <DropdownItem icon={<MessageSquareText />} onSelect={onAsk}>Ask about this document</DropdownItem>}
             <DropdownItem icon={<RefreshCw />} disabled={busy} onSelect={onReplace}>
               {!cur ? 'Upload again' : 'Replace with new version'}
             </DropdownItem>
@@ -84,7 +85,7 @@ function DocRow({ doc, deleting, onReplace, onDelete }: { doc: DocumentSummary; 
   );
 }
 
-export function Library({ docs, loading, onChange }: { docs: DocumentSummary[]; loading: boolean; onChange: () => void }) {
+export function Library({ docs, loading, onChange, onAsk }: { docs: DocumentSummary[]; loading: boolean; onChange: () => void; onAsk: (documentId: string) => void }) {
   const input = useRef<HTMLInputElement>(null);
   const replaceInput = useRef<HTMLInputElement>(null);
   const replaceTarget = useRef<string | null>(null);
@@ -243,6 +244,7 @@ export function Library({ docs, loading, onChange }: { docs: DocumentSummary[]; 
                     key={doc.id}
                     doc={doc}
                     deleting={deleting.has(doc.id)}
+                    onAsk={() => onAsk(doc.id)}
                     onReplace={() => { replaceTarget.current = doc.id; replaceInput.current?.click(); }}
                     onDelete={() => setConfirm(doc)}
                   />

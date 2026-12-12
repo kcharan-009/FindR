@@ -1,4 +1,4 @@
-import { INSUFFICIENT_ANSWER, type MessageStatus, type Source } from '@/shared/api';
+import { INSUFFICIENT_ANSWER, type DropReasons, type MessageStatus, type Source } from '@/shared/api';
 import { loadEnv } from '../config/env';
 import { LlmError, type LlmProvider } from '../providers/llm/types';
 import { buildMessages } from './prompt';
@@ -12,6 +12,9 @@ export interface Answer {
   /** Passages given to the model, for the audit trail. Cited ones are marked. */
   considered: { chunk: RetrievedChunk; marker: number; cited: boolean }[];
   droppedClaims: number;
+  droppedReasons: DropReasons;
+  /** Statements that passed every check. */
+  keptClaims: number;
   model: string | null;
 }
 
@@ -24,12 +27,14 @@ export interface AnswerDeps {
 
 const SNIPPET_LIMIT = 800;
 
-const insufficient = (considered: Answer['considered'], model: string | null, dropped = 0): Answer => ({
+const insufficient = (considered: Answer['considered'], model: string | null, dropped = 0, reasons: DropReasons = {}): Answer => ({
   status: 'insufficient',
   content: INSUFFICIENT_ANSWER,
   citations: [],
   considered,
   droppedClaims: dropped,
+  droppedReasons: reasons,
+  keptClaims: 0,
   model,
 });
 
@@ -66,10 +71,10 @@ export async function answerQuestion(question: string, previousQuestion: string 
   );
 
   deps.onStage?.('checking');
-  const { kept, dropped } = reply.found
+  const { kept, dropped, reasons } = reply.found
     ? verifyClaims(reply.claims, chunks.map((c) => c.content))
-    : { kept: [], dropped: 0 };
-  if (kept.length === 0) return insufficient(toConsidered(new Set()), model, dropped);
+    : { kept: [], dropped: 0, reasons: {} as DropReasons };
+  if (kept.length === 0) return insufficient(toConsidered(new Set()), model, dropped, reasons);
 
   // Number sources in order of first use, so the reader sees [1], [2], ...
   const order = [...new Set(kept.map((c) => c.passageIndex))];
@@ -94,5 +99,5 @@ export async function answerQuestion(question: string, previousQuestion: string 
     cited: markerOf.has(i),
     marker: markerOf.get(i) ?? order.length + 1 + i,
   }));
-  return { status: 'complete', content, citations, considered, droppedClaims: dropped, model };
+  return { status: 'complete', content, citations, considered, droppedClaims: dropped, droppedReasons: reasons, keptClaims: kept.length, model };
 }

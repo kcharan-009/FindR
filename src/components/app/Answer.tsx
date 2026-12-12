@@ -3,6 +3,7 @@
 import { Fragment, type ReactNode } from 'react';
 import { AlertTriangle, SearchX } from 'lucide-react';
 import { CitationMarker } from '@/components/evidence/CitationMarker';
+import { Receipt } from '@/components/app/Receipt';
 import { claimFor } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { Message, Source } from '@/shared/api';
@@ -33,6 +34,7 @@ export function Answer({ message, activeMarker, onOpen, onHover }: {
       <div className="rounded-xl border border-dashed border-line-strong bg-surface/50 px-5 py-4">
         <p className="flex items-center gap-2 text-[13px] font-medium text-amber"><SearchX className="size-4" aria-hidden />Not found in your documents</p>
         <p className="mt-2 font-serif text-[17px] leading-relaxed text-bone">{message.content}</p>
+        {message.receipt && <Receipt receipt={message.receipt} />}
       </div>
     );
 
@@ -102,6 +104,7 @@ export function Answer({ message, activeMarker, onOpen, onHover }: {
           {message.droppedClaims} {message.droppedClaims > 1 ? 'statements' : 'statement'} could not be matched to the document and {message.droppedClaims > 1 ? 'were' : 'was'} left out.
         </p>
       )}
+      {message.receipt && <Receipt receipt={message.receipt} />}
     </div>
   );
 }

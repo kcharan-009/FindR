@@ -1,7 +1,8 @@
-import type { Conversation, ConversationDetail, Message, MessageStatus, Source } from '@/shared/api';
+import type { Conversation, ConversationDetail, DropReasons, Message, MessageStatus, Source } from '@/shared/api';
 import { getPool, withTransaction } from '../db/pool';
 import { HttpError } from '../http/errors';
 import type { Answer } from '../rag/answer';
+import { buildReceipt } from './receipt';
 
 // Every function takes the owner's user ID and filters on it.
 
@@ -44,18 +45,18 @@ export async function getConversation(userId: string, conversationId: string): P
   );
   if (conv.rows.length === 0) return null;
   const messages = await pool.query<{
-    id: string; role: 'user' | 'assistant'; content: string; status: MessageStatus; dropped_claims: number; created_at: Date;
+    id: string; role: 'user' | 'assistant'; content: string; status: MessageStatus; dropped_claims: number; dropped_reasons: DropReasons; kept_claims: number; model: string | null; created_at: Date;
   }>(
-    'select id, role, content, status, dropped_claims, created_at from messages where conversation_id = $1 and user_id = $2 order by created_at, id',
+    'select id, role, content, status, dropped_claims, dropped_reasons, kept_claims, model, created_at from messages where conversation_id = $1 and user_id = $2 order by created_at, id',
     [conversationId, userId],
   );
   const sources = await pool.query<{
     message_id: string; marker: number; document_id: string; document_title: string; version_number: number;
-    page_number: number; quote: string | null; snippet: string | null;
+    page_number: number; quote: string | null; snippet: string | null; cited: boolean;
   }>(
-    `select s.message_id, s.marker, s.document_id, s.document_title, s.version_number, s.page_number, s.quote, s.snippet
+    `select s.message_id, s.marker, s.document_id, s.document_title, s.version_number, s.page_number, s.quote, s.snippet, s.cited
        from message_sources s join messages m on m.id = s.message_id
-      where m.conversation_id = $1 and m.user_id = $2 and s.cited order by s.marker`,
+      where m.conversation_id = $1 and m.user_id = $2 order by s.message_id, s.marker`,
     [conversationId, userId],
   );
   const detail: Message[] = messages.rows.map((m) => ({
@@ -65,8 +66,12 @@ export async function getConversation(userId: string, conversationId: string): P
     status: m.status,
     droppedClaims: m.dropped_claims,
     createdAt: m.created_at.toISOString(),
+    receipt: m.role === 'assistant' ? buildReceipt({
+      status: m.status, model: m.model, dropped: m.dropped_claims, kept: m.kept_claims, reasons: m.dropped_reasons,
+      passages: sources.rows.filter((s) => s.message_id === m.id).map((s) => ({ documentTitle: s.document_title, pageNumber: s.page_number, versionNumber: s.version_number, cited: s.cited })),
+    }) : null,
     citations: sources.rows
-      .filter((s) => s.message_id === m.id)
+      .filter((s) => s.message_id === m.id && s.cited)
       .map((s): Source => ({
         marker: s.marker,
         documentId: s.document_id,
@@ -145,9 +150,9 @@ export async function saveAnswer(userId: string, conversationId: string, answer:
         throw new HttpError(409, 'SOURCES_CHANGED', 'A document changed while answering. Please ask again.');
     }
     const message = await db.query<{ id: string; created_at: Date }>(
-      `insert into messages (conversation_id, user_id, role, content, status, model, dropped_claims)
-       values ($1, $2, 'assistant', $3, $4, $5, $6) returning id, created_at`,
-      [conversationId, userId, answer.content, answer.status, answer.model, answer.droppedClaims],
+      `insert into messages (conversation_id, user_id, role, content, status, model, dropped_claims, dropped_reasons, kept_claims)
+       values ($1, $2, 'assistant', $3, $4, $5, $6, $7, $8) returning id, created_at`,
+      [conversationId, userId, answer.content, answer.status, answer.model, answer.droppedClaims, JSON.stringify(answer.droppedReasons), answer.keptClaims],
     );
     const id = message.rows[0]!.id;
     for (const { chunk, marker, cited } of answer.considered) {
@@ -166,6 +171,10 @@ export async function saveAnswer(userId: string, conversationId: string, answer:
       status: answer.status,
       droppedClaims: answer.droppedClaims,
       citations: answer.citations,
+      receipt: buildReceipt({
+        status: answer.status, model: answer.model, dropped: answer.droppedClaims, kept: answer.keptClaims, reasons: answer.droppedReasons,
+        passages: answer.considered.map((c) => ({ documentTitle: c.chunk.documentTitle, pageNumber: c.chunk.pageNumber, versionNumber: c.chunk.versionNumber, cited: c.cited })),
+      }),
       createdAt: message.rows[0]!.created_at.toISOString(),
     };
   });

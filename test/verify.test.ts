@@ -80,3 +80,20 @@ describe('parseReply', () => {
     expect(parseReply('{"found": "yes"}')).toBeNull();
   });
 });
+
+describe('verifyClaims reasons', () => {
+  it('says why each statement was dropped', () => {
+    const passages = ['The fee is 40 euros per month.'];
+    const { reasons, dropped } = verifyClaims(
+      [
+        { text: 'The fee is 40 euros.', source: 1, quote: 'the fee is 40 euros' }, // kept
+        { text: 'The fee is 50 euros.', source: 1, quote: 'the fee is 50 euros' }, // quote not in passage
+        { text: 'The fee is 99 euros.', source: 1, quote: 'the fee is 40 euros' }, // number not in quote
+        { text: 'Something.', source: 7, quote: 'the fee is 40 euros' }, // no such passage
+      ],
+      passages,
+    );
+    expect(dropped).toBe(3);
+    expect(reasons).toEqual({ quote: 1, numbers: 1, invalid: 1 });
+  });
+});

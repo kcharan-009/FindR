@@ -1,6 +1,7 @@
 'use client';
 
 import * as Menu from '@radix-ui/react-dropdown-menu';
+import { Check } from 'lucide-react';
 import type { ComponentProps, ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
@@ -53,3 +54,19 @@ export const DropdownSeparator = ({ className }: { className?: string }) => (
 export const DropdownLabel = ({ children }: { children: ReactNode }) => (
   <Menu.Label className="px-2.5 py-1.5 text-xs text-stone">{children}</Menu.Label>
 );
+
+/** A menu row that toggles on and off and keeps the menu open. */
+export function DropdownCheckItem({ children, className, ...props }: ComponentProps<typeof Menu.CheckboxItem>) {
+  return (
+    <Menu.CheckboxItem
+      onSelect={(e) => e.preventDefault()}
+      className={cn('flex cursor-pointer select-none items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-bone outline-none transition-colors data-[highlighted]:bg-hover', className)}
+      {...props}
+    >
+      <span className={cn('grid size-4 place-items-center rounded border', props.checked ? 'border-brass bg-brass' : 'border-line-strong')}>
+        {props.checked && <Check className="size-3 text-brass-ink" aria-hidden />}
+      </span>
+      <span className="min-w-0 flex-1 truncate">{children}</span>
+    </Menu.CheckboxItem>
+  );
+}

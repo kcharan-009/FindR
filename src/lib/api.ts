@@ -46,11 +46,12 @@ export async function ask(
   conversationId: string,
   question: string,
   onStage: (stage: Stage) => void,
+  documentIds?: string[] | null,
 ): Promise<Message> {
   const res = await fetch(`/api/v1/conversations/${conversationId}/messages`, {
     method: 'POST',
     headers: { ...(await authHeader()), 'content-type': 'application/json' },
-    body: JSON.stringify({ question }),
+    body: JSON.stringify({ question, ...(documentIds?.length ? { documentIds } : {}) }),
   });
   if (!res.ok) await fail(res);
   const reader = res.body!.getReader();

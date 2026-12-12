@@ -55,6 +55,35 @@ export interface Source {
   snippet: string | null;
 }
 
+/** Why statements were left out of an answer. */
+export interface DropReasons {
+  /** The quote was not found word for word in the passage. */
+  quote?: number;
+  /** The statement held a number that the quote does not contain. */
+  numbers?: number;
+  /** The statement named a passage that does not exist, or was empty or too long. */
+  invalid?: number;
+}
+
+export type Outcome = 'answered' | 'too_far' | 'not_in_passages' | 'unverified';
+
+export interface ReceiptPassage {
+  documentTitle: string;
+  pageNumber: number;
+  versionNumber: number;
+  cited: boolean;
+}
+
+/** How an answer was produced and checked. Everything here is recorded, none of it is estimated. */
+export interface Receipt {
+  outcome: Outcome;
+  /** Every passage the model was given, in the order given. */
+  passages: ReceiptPassage[];
+  kept: number;
+  dropped: number;
+  reasons: DropReasons;
+}
+
 export type MessageStatus = 'complete' | 'insufficient' | 'failed' | 'redacted';
 
 export interface Message {
@@ -65,6 +94,8 @@ export interface Message {
   /** Statements the model made that could not be verified and were left out. */
   droppedClaims: number;
   citations: Source[];
+  /** Present on answers that were produced by the pipeline. */
+  receipt: Receipt | null;
   createdAt: string;
 }
 

@@ -15,7 +15,8 @@
     "typecheck": "next typegen && tsc -p tsconfig.json",
     "test": "vitest run",
     "check:embeddings": "tsx scripts/check-embeddings.ts",
-    "check:llm": "tsx --env-file-if-exists=.env scripts/check-llm.ts"
+    "check:llm": "tsx --env-file-if-exists=.env scripts/check-llm.ts",
+    "eval": "vitest run --config vitest.eval.config.ts"
   },
   "dependencies": {
     "@huggingface/transformers": "^4.3.2",

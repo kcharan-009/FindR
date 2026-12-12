@@ -26,6 +26,7 @@ export function Workspace({ email, onSignOut, onDeleteAccount, authed }: { email
   const [view, setView] = useState<View>('research');
   const [opened, setOpened] = useState<Opened | null>(null);
   const [menu, setMenu] = useState(false);
+  const [scope, setScope] = useState<string[] | null>(null);
 
 
   const refreshDocs = useCallback(async () => {
@@ -47,6 +48,13 @@ export function Workspace({ email, onSignOut, onDeleteAccount, authed }: { email
     const t = setInterval(() => void refreshDocs().catch(() => {}), 2000);
     return () => clearInterval(t);
   }, [working, refreshDocs]);
+
+  // Drop documents from the scope when they are deleted or no longer ready.
+  useEffect(() => {
+    if (!scope || docsLoading) return;
+    const usable = scope.filter((id) => docs.some((d) => d.id === id && d.currentVersion));
+    if (usable.length !== scope.length) setScope(usable.length > 0 ? usable : null);
+  }, [docs, docsLoading, scope]);
 
   // A deleted document must never stay open in the inspector.
   useEffect(() => {
@@ -99,9 +107,16 @@ export function Workspace({ email, onSignOut, onDeleteAccount, authed }: { email
                     onConversationsChanged={() => void refreshChats().catch(() => {})}
                     onOpenSource={(source, claim) => setOpened({ source, claim })}
                     onGoLibrary={() => go('library')}
+                    scope={scope}
+                    onScopeChange={setScope}
                   />
                 ) : (
-                  <Library docs={docs} loading={docsLoading} onChange={() => void refreshDocs().catch(() => {})} />
+                  <Library
+                    docs={docs}
+                    loading={docsLoading}
+                    onChange={() => void refreshDocs().catch(() => {})}
+                    onAsk={(id) => { setScope([id]); setActiveId(null); setOpened(null); go('research'); }}
+                  />
                 )}
               </motion.div>
             </AnimatePresence>

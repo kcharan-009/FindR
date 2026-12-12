@@ -1,12 +1,14 @@
 'use client';
 
 import { motion } from 'motion/react';
-import { FileText, Quote, X } from 'lucide-react';
+import { FileText, Quote, Table2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ErrorState, Skeleton } from '@/components/ui/feedback';
 import { api } from '@/lib/api';
 import { findQuoteItems } from '@/lib/highlight';
+import { tableFrom } from '@/lib/table';
+import { cn } from '@/lib/utils';
 import type { DocumentDetail, Source } from '@/shared/api';
 
 interface Box { left: number; top: number; width: number; height: number }
@@ -62,6 +64,7 @@ export function SourceInspector({ source, claim, onClose }: { source: Source; cl
   }, [source]);
 
   const ready = state.kind === 'ready';
+  const table = tableFrom(source.snippet, source.quote);
 
   return (
     <div className="flex h-full min-h-0 flex-col" role="region" aria-label={`Source ${source.marker}`}>
@@ -85,6 +88,32 @@ export function SourceInspector({ source, claim, onClose }: { source: Source; cl
           <p className="flex items-center gap-1.5 text-[13px] font-medium text-silver"><Quote className="size-3.5" aria-hidden />Found in the document</p>
           <blockquote className="mt-1.5 rounded-md border-l-2 border-brass bg-brass/8 py-2.5 pl-4 pr-3 font-serif text-[16px] leading-relaxed text-bone">{source.quote}</blockquote>
         </div>
+
+        {table && (
+          <div className="mb-5">
+            <p className="flex items-center gap-1.5 text-[13px] font-medium text-silver"><Table2 className="size-3.5" aria-hidden />Table as extracted</p>
+            <div className="mt-1.5 overflow-x-auto rounded-md border border-line">
+              <table className="w-full border-collapse text-left text-[13px]">
+                <thead>
+                  <tr className={cn('border-b border-line-strong bg-raised', table.headerHit && 'bg-brass/15')}>
+                    {table.header.map((h, i) => <th key={i} scope="col" className="whitespace-nowrap px-3 py-2 font-semibold text-bone">{h}</th>)}
+                  </tr>
+                </thead>
+                <tbody>
+                  {table.rows.map((row, r) => {
+                    const hit = table.hitRows.includes(r);
+                    return (
+                      <tr key={r} className={cn('border-b border-line last:border-0', hit && 'bg-brass/12')}>
+                        {row.map((c, i) => <td key={i} className={cn('px-3 py-2 text-silver', hit && 'font-medium text-bone', i === 0 && hit && 'border-l-2 border-brass')}>{c}</td>)}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-1.5 text-xs text-stone">Rebuilt from the page text. The highlighted row holds the quoted words.</p>
+          </div>
+        )}
 
         <p className="mb-2 flex items-center gap-1.5 text-[13px] font-medium text-silver"><FileText className="size-3.5" aria-hidden />Page {source.pageNumber}</p>
         {state.kind === 'loading' && <Skeleton className="aspect-[0.77] w-full" />}

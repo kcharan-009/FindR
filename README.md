@@ -73,7 +73,19 @@ Supabase Postgres + pgvector · private Storage bucket · language model
 
 ## What I chose not to build
 
-OCR for scanned PDFs (they fail with a clear message); formats other than PDF; sharing or teams; a re-ranking model; streaming text; answer history search; per-document scoping in the chat screen (the API supports `documentIds`, the interface doesn't use it yet).
+OCR for scanned PDFs (they fail with a clear message); formats other than PDF; sharing or teams; a re-ranking model; streaming text; answer history search.
+
+## Showing the checking
+
+- **How this was checked.** Under every answer, an expandable receipt lists the passages the model was given (document, page, version), which were used, how many statements were kept, and how many were left out and why (quote not on the page, number not in the quote, bad passage reference). It also says whether a refusal happened before the model was asked (nothing close enough) or after (nothing found, or nothing could be verified). All of it is recorded when the answer is made (migration `003_receipt.sql`), none of it is estimated, and there is no confidence score. Answers from before this feature have no recorded reasons, so they show a plain summary.
+- **Tables as tables.** When a cited passage contains a table, the source panel rebuilds it as a real table and highlights the row that holds the quoted words, next to the page itself. The table is rebuilt from the extracted text, not from the page layout, so merged cells are not reproduced.
+- **Ask one document.** A picker above the question box limits a question to chosen documents. "Ask about this document" in the library opens a chat limited to that file. The limit is applied inside the database query and always together with the owner filter.
+
+## Evaluation
+
+`npm run eval` runs 18 questions plus a cross-user isolation check through the real pipeline (production retrieval on the real database, local embeddings, the real language model) against three small generated PDFs, then writes [docs/EVAL_REPORT.md](docs/EVAL_REPORT.md) with every question, the response and why it passed or failed. It is not part of `npm test` because it calls the language model and takes about two minutes.
+
+The latest run passed 18 of 19 checks. The failure is a real one: the vague follow-up "And Basic?" is refused, because relevance is judged on the new question alone (this stops an old topic from carrying a new question). That trade-off is listed under risks. The set is small and simple, and a run can differ because the model is not deterministic, so treat it as a sanity check, not an accuracy figure.
 
 ## Biggest risks
 
@@ -118,7 +130,7 @@ Answers are shown as plain text with no links or images, so a hostile document c
 
 ## Testing
 
-`npm test` runs unit tests (text extraction including tables, chunking, quote verification, queue, token checks, highlighting) and integration tests against the real database and the real embedding model, with file storage held in memory and the language model scripted. Those cover ownership on every document and chat route, per-user upload limits, full account erasure that leaves other users untouched, replacement, deletion while processing, redaction, and only-current-version search. A separate script, `scripts/try-model.ts`, runs the real model on fixed passages. Real file storage was checked with `scripts/check-storage.ts`.
+`npm test` runs unit tests (text extraction including tables, chunking, quote verification, queue, token checks, highlighting) and integration tests against the real database and the real embedding model, with file storage held in memory and the language model scripted. Those cover ownership on every document and chat route, the recorded reasons behind each answer, per-user upload limits, full account erasure that leaves other users untouched, replacement, deletion while processing, redaction, and only-current-version search. A separate script, `scripts/try-model.ts`, runs the real model on fixed passages. Real file storage was checked with `scripts/check-storage.ts`.
 
 Not covered by automated tests: the browser interface (checked by hand), the Dockerfile, and the real JWT sign-in path against a live Supabase user (the token check is unit tested with generated keys).
 

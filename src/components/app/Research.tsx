@@ -1,12 +1,12 @@
 'use client';
 
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowUp, Check, FileText, Loader2, MoreHorizontal, Trash2 } from 'lucide-react';
+import { ArrowUp, Check, ChevronDown, FileText, Layers, Loader2, MoreHorizontal, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { toast } from 'sonner';
 import { Answer } from '@/components/app/Answer';
 import { Button } from '@/components/ui/button';
-import { DropdownContent, DropdownItem, DropdownMenu, DropdownTrigger } from '@/components/ui/dropdown';
+import { DropdownCheckItem, DropdownContent, DropdownItem, DropdownMenu, DropdownSeparator, DropdownTrigger } from '@/components/ui/dropdown';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/feedback';
 import { api, ApiClientError, ask, type Stage } from '@/lib/api';
 import { cn } from '@/lib/utils';
@@ -45,9 +45,12 @@ interface Props {
   onConversationsChanged: () => void;
   onOpenSource: (source: Source, claim: string | null) => void;
   onGoLibrary: () => void;
+  /** Documents the question is limited to. Null means all documents. */
+  scope: string[] | null;
+  onScopeChange: (scope: string[] | null) => void;
 }
 
-export function Research({ docs, docsLoading, activeId, activeMarker, onActiveChange, onConversationsChanged, onOpenSource, onGoLibrary }: Props) {
+export function Research({ docs, docsLoading, activeId, activeMarker, onActiveChange, onConversationsChanged, onOpenSource, onGoLibrary, scope, onScopeChange }: Props) {
   const [detail, setDetail] = useState<ConversationDetail | null>(null);
   const [loadingChat, setLoadingChat] = useState(false);
   const [question, setQuestion] = useState('');
@@ -101,9 +104,9 @@ export function Research({ docs, docsLoading, activeId, activeMarker, onActiveCh
         conversation = { ...created, messages: [] };
         onActiveChange(created.id);
       }
-      const asked: Message = { id: `pending-${Date.now()}`, role: 'user', content: text, status: 'complete', droppedClaims: 0, citations: [], createdAt: new Date().toISOString() };
+      const asked: Message = { id: `pending-${Date.now()}`, role: 'user', content: text, status: 'complete', droppedClaims: 0, citations: [], receipt: null, createdAt: new Date().toISOString() };
       setDetail({ ...conversation, messages: [...conversation.messages, asked] });
-      const answer = await ask(conversation.id, text, setStage);
+      const answer = await ask(conversation.id, text, setStage, scope);
       setDetail((cur) => cur && { ...cur, messages: [...cur.messages, answer] });
       onConversationsChanged();
     } catch (e) {
@@ -130,6 +133,18 @@ export function Research({ docs, docsLoading, activeId, activeMarker, onActiveCh
       toast.error('Could not delete the conversation');
     }
   }
+
+  const toggle = (id: string) => {
+    const next = new Set(scope ?? []);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    onScopeChange(next.size === 0 || next.size === readyDocs.length ? null : [...next]);
+  };
+  const scopeLabel = !scope
+    ? `All documents (${readyDocs.length})`
+    : scope.length === 1
+      ? (readyDocs.find((d) => d.id === scope[0])?.title ?? '1 document')
+      : `${scope.length} documents`;
 
   const empty = !detail || detail.messages.length === 0;
 
@@ -197,6 +212,30 @@ export function Research({ docs, docsLoading, activeId, activeMarker, onActiveCh
 
       <div className="shrink-0 px-4 pb-4 pt-2 sm:px-8 sm:pb-6">
         <form onSubmit={submit} className="mx-auto max-w-3xl">
+          {readyDocs.length > 1 && (
+            <div className="mb-2 flex">
+              <DropdownMenu>
+                <DropdownTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label={`Searching ${scopeLabel}. Change which documents are searched`}
+                    className={cn('flex max-w-full items-center gap-2 rounded-full border px-3 py-1.5 text-[13px] transition-colors', scope ? 'border-brass/50 bg-brass/10 text-brass-hi' : 'border-line bg-surface text-silver hover:border-line-strong hover:text-bone')}
+                  >
+                    <Layers className="size-3.5 shrink-0" aria-hidden />
+                    <span className="truncate">{scopeLabel}</span>
+                    <ChevronDown className="size-3.5 shrink-0" aria-hidden />
+                  </button>
+                </DropdownTrigger>
+                <DropdownContent side="top" align="start" className="max-h-72 w-72 overflow-y-auto">
+                  <DropdownItem onSelect={() => onScopeChange(null)} icon={!scope ? <Check /> : undefined}>All documents</DropdownItem>
+                  <DropdownSeparator />
+                  {readyDocs.map((d) => (
+                    <DropdownCheckItem key={d.id} checked={scope?.includes(d.id) ?? false} onCheckedChange={() => toggle(d.id)}>{d.title}</DropdownCheckItem>
+                  ))}
+                </DropdownContent>
+              </DropdownMenu>
+            </div>
+          )}
           <div className={cn('flex items-end gap-2 rounded-2xl border bg-surface p-2 shadow-2 transition-[border-color,box-shadow] duration-150 focus-within:border-brass/70 focus-within:shadow-glow', ready ? 'border-line-strong' : 'border-line opacity-70')}>
             <label htmlFor="question" className="sr-only">Your question</label>
             <textarea

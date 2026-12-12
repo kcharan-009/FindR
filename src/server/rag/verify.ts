@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { DropReasons } from '@/shared/api';
 
 /** Lowercase letters and digits only, so punctuation and table separators never block a match. */
 export const normalize = (text: string): string =>
@@ -49,22 +50,22 @@ export interface VerifiedClaim extends ModelClaim {
   passageIndex: number;
 }
 
-/** Keeps only statements whose quote really is in the passage they cite. */
-export function verifyClaims(claims: ModelClaim[], passages: string[]): { kept: VerifiedClaim[]; dropped: number } {
+/** Keeps only statements whose quote really is in the passage they cite, and counts why the others were dropped. */
+export function verifyClaims(
+  claims: ModelClaim[],
+  passages: string[],
+): { kept: VerifiedClaim[]; dropped: number; reasons: DropReasons } {
   const kept: VerifiedClaim[] = [];
+  const reasons: DropReasons = {};
+  const drop = (reason: keyof DropReasons) => void (reasons[reason] = (reasons[reason] ?? 0) + 1);
   for (const claim of claims) {
     const index = claim.source - 1;
     const passage = passages[index];
     const text = claim.text.trim();
-    if (
-      Number.isInteger(claim.source) &&
-      passage !== undefined &&
-      text.length > 0 &&
-      text.length <= 600 &&
-      quoteIsInPassage(claim.quote, passage) &&
-      numbersAreSupported(text, claim.quote)
-    )
-      kept.push({ ...claim, text, passageIndex: index });
+    if (!Number.isInteger(claim.source) || passage === undefined || text.length === 0 || text.length > 600) drop('invalid');
+    else if (!quoteIsInPassage(claim.quote, passage)) drop('quote');
+    else if (!numbersAreSupported(text, claim.quote)) drop('numbers');
+    else kept.push({ ...claim, text, passageIndex: index });
   }
-  return { kept, dropped: claims.length - kept.length };
+  return { kept, dropped: claims.length - kept.length, reasons };
 }
