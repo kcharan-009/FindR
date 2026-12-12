@@ -81,6 +81,15 @@ OCR for scanned PDFs (they fail with a clear message); formats other than PDF; s
 - **Tables as tables.** When a cited passage contains a table, the source panel rebuilds it as a real table and highlights the row that holds the quoted words, next to the page itself. The table is rebuilt from the extracted text, not from the page layout, so merged cells are not reproduced.
 - **Ask one document.** A picker above the question box limits a question to chosen documents. "Ask about this document" in the library opens a chat limited to that file. The limit is applied inside the database query and always together with the owner filter.
 
+## Production pages and search
+
+- **Error pages:** a styled 404, a runtime error page (shows only a reference code, never the error text, because it could contain document text), a last-resort page for when the page frame fails, and a loading screen. API errors stay JSON.
+- **Search and sharing:** page titles and descriptions, canonical addresses, Open Graph and Twitter preview image (generated), `robots.txt`, `sitemap.xml`, a web app manifest and structured data on the home page. The signed-in app is marked noindex and disallowed in `robots.txt`. Set `NEXT_PUBLIC_SITE_URL` to the real address when deploying, or links in search results will point at localhost.
+- **Privacy and terms pages** describe what the app actually does, including what is sent to the language model. They are plain-language and are not legal advice.
+- **Footer credit:** the author's name, plus a resume link that appears once `public/Charan-Kolaparthi-Resume.pdf` exists.
+
+Checked by hand in the browser: the 404 page and its status code, the privacy page and footer, and that every new route responds. A production build was not rerun after this change.
+
 ## Evaluation
 
 `npm run eval` runs 21 questions plus a cross-user isolation check through the real pipeline (production retrieval on the real database, local embeddings, the real language model) against three small generated PDFs, then writes [docs/EVAL_REPORT.md](docs/EVAL_REPORT.md) with every question, the response and why it passed or failed. It is not part of `npm test` because it calls the language model and takes about two minutes.

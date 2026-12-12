@@ -2,7 +2,7 @@
 
 import { motion } from 'motion/react';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ArrowRight, FileText, Lock, Menu, ScanSearch, Trash2 } from 'lucide-react';
 import { LogoMark, Logo } from '@/components/brand/Logo';
 import { CitationMarker } from '@/components/evidence/CitationMarker';
@@ -190,25 +190,7 @@ function Closing() {
   );
 }
 
-function Footer() {
-  return (
-    <footer className="border-t border-line px-5 py-12 sm:px-8">
-      <div className="mx-auto flex max-w-7xl flex-col justify-between gap-8 sm:flex-row sm:items-end">
-        <div>
-          <Logo size={22} />
-          <p className="mt-3 text-sm text-stone">Your documents. Searchable, understandable, verifiable.</p>
-        </div>
-        <nav aria-label="Footer" className="flex flex-wrap gap-x-7 gap-y-2 text-sm text-silver">
-          {NAV.map(([l, h]) => <a key={h} href={h} className="hover:text-bone">{l}</a>)}
-          <Link href="/login" className="hover:text-bone">Sign in</Link>
-        </nav>
-      </div>
-      <p className="mx-auto mt-10 max-w-7xl text-[13px] text-stone">© {new Date().getFullYear()} FINDR. Answers come only from the documents you upload.</p>
-    </footer>
-  );
-}
-
-export function Landing() {
+export function Landing({ footer }: { footer: ReactNode }) {
   return (
     <div className="bg-ink">
       <a href="#how" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-brass focus:px-3 focus:py-2 focus:text-brass-ink">Skip to content</a>
@@ -221,7 +203,7 @@ export function Landing() {
         <Privacy />
         <Closing />
       </main>
-      <Footer />
+      {footer}
     </div>
   );
 }
