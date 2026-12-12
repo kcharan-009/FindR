@@ -12,3 +12,9 @@ next-env.d.ts
 
 # Demo recordings (large)
 demo/
+
+# Generated or private docs kept out of the repository
+docs/ARCHITECTURE.md
+docs/DEMO_SCRIPT.md
+docs/EVAL_REPORT.md
+public/*.docx

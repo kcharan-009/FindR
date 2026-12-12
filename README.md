@@ -92,7 +92,7 @@ Checked by hand in the browser: the 404 page and its status code, the privacy pa
 
 ## Evaluation
 
-`npm run eval` runs 21 questions plus a cross-user isolation check through the real pipeline (production retrieval on the real database, local embeddings, the real language model) against three small generated PDFs, then writes [docs/EVAL_REPORT.md](docs/EVAL_REPORT.md) with every question, the response and why it passed or failed. It is not part of `npm test` because it calls the language model and takes about two minutes.
+`npm run eval` runs 21 questions plus a cross-user isolation check through the real pipeline (production retrieval on the real database, local embeddings, the real language model) against three small generated PDFs, then writes `docs/EVAL_REPORT.md` (a generated file, not kept in the repository) with every question, the response and why it passed or failed. It is not part of `npm test` because it calls the language model and takes about two minutes.
 
 The latest run passed all 21 checks. The first run had one failure: a short follow-up such as "And Basic?" was refused, because relevance was judged on the new question alone. Questions of four words or fewer that follow another question are now judged together with it, which fixed that case. A topic change ("And the weather?") is still refused, since the answer must still be found and quoted word for word in a page. Longer vague follow-ups ("what about the other one?") may still be refused. The set is small and simple, and a run can differ because the model is not deterministic, so treat it as a sanity check, not an accuracy figure.
 
@@ -145,7 +145,7 @@ Not covered by automated tests: the browser interface (checked by hand), the Doc
 
 ## Repository guide
 
-`server.ts` entry · `src/server` API, ingestion, retrieval, providers · `src/app`, `src/components` interface · `src/shared` API types · `supabase/migrations` schema · `test`, `scripts` · `docs/ARCHITECTURE.md` (planning notes; the code and this file are the source of truth) · `docs/AI_NOTES.md` and `CLAUDE.md` (how AI was used).
+`server.ts` entry · `src/server` API, ingestion, retrieval, providers · `src/app`, `src/components` interface · `src/shared` API types · `supabase/migrations` schema · `test`, `scripts` · `docs/AI_NOTES.md` and `CLAUDE.md` (how AI was used).
 
 ## Design system
 
